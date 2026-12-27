@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Menu</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #14101f;
+            --card: #221b33;
+            --ink: #f7f1e3;
+            --muted: #b9b0cc;
+            --gold: #f4c35a;
+            --accent: #e2553f
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 80% 0, #3b2763, transparent 420px), var(--bg);
+            color: var(--ink);
+            font: 14px/1.45 Poppins, system-ui, sans-serif;
+            padding-bottom: calc(90px + env(safe-area-inset-bottom));
+            overflow-x: hidden
+        }
+
+        h1,
+        h2 {
+            font-family: "Playfair Display", Georgia, serif;
+            margin: 0
+        }
+
+        header,
+        footer {
+            text-align: center;
+            padding: 26px 16px
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: var(--gold);
+            animation: rise .8s both
+        }
+
+        #tbl {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 16px;
+            border: 1px solid var(--gold);
+            border-radius: 30px;
+            font-weight: 600
+        }
+
+        .tools {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: var(--bg);
+            padding: 10px 12px;
+            padding-top: calc(10px + env(safe-area-inset-top))
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            font: 16px Poppins, sans-serif;
+            background: var(--card);
+            color: var(--ink);
+            border: 1px solid #4a3d68;
+            border-radius: 12px;
+            padding: 10px 14px
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-top: 8px
+        }
+
+        button,
+        .btn {
+            font: 600 14px Poppins, sans-serif;
+            border: 0;
+            border-radius: 30px;
+            padding: 10px 16px;
+            background: var(--gold);
+            color: #1c1405;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform .15s, filter .2s
+        }
+
+        button:hover,
+        .btn:hover {
+            filter: brightness(1.1)
+        }
+
+        button:active,
+        .btn:active {
+            transform: scale(.92)
+        }
+
+        button:disabled {
+            opacity: .4;
+            cursor: default
+        }
+
+        nav button {
+            white-space: nowrap;
+            background: var(--card);
+            color: var(--ink)
+        }
+
+        main {
+            max-width: 900px;
+            margin: auto;
+            padding: 0 12px
+        }
+
+        section {
+            scroll-margin-top: 130px
+        }
+
+        h2 {
+            margin: 28px 0 12px;
+            color: var(--gold)
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 12px
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .5s, transform .5s
+        }
+
+        .card.in {
+            opacity: 1;
+            transform: none
+        }
+
+        .art {
+            position: relative;
+            height: 110px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(circle, hsl(var(--h) 70% 55%), hsl(var(--h) 55% 22%));
+            overflow: hidden
+        }
+
+        .art span {
+            font-size: 62px;
+            filter: drop-shadow(0 10px 6px #0007);
+            transition: transform .35s
+        }
+
+        .art img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .35s
+        }
+
+        .art i {
+            position: absolute;
+            bottom: 14px;
+            font-style: normal;
+            font-size: 18px;
+            opacity: 0;
+            pointer-events: none
+        }
+
+        .art i:nth-of-type(1) {
+            left: 18%
+        }
+
+        .art i:nth-of-type(2) {
+            right: 18%;
+            animation-delay: .25s !important
+        }
+
+        .art:hover span,
+        .art.play span {
+            animation: var(--a) 1.1s ease-in-out 2
+        }
+
+        .art:hover i,
+        .art.play i {
+            animation: pop 1.1s ease-out 2
+        }
+
+        .art:hover img,
+        .art.play img {
+            transform: scale(1.12)
+        }
+
+        @keyframes pop {
+            30% {
+                opacity: 1
+            }
+
+            to {
+                transform: translateY(-80px) rotate(90deg);
+                opacity: 0
+            }
+        }
+
+        @keyframes bounce {
+            40% {
+                transform: translateY(-14px) scale(1.15)
+            }
+
+            70% {
+                transform: translateY(3px)
+            }
+        }
+
+        @keyframes sizzle {
+
+            20%,
+            60% {
+                transform: rotate(-6deg) scale(1.1)
+            }
+
+            40%,
+            80% {
+                transform: rotate(6deg) scale(1.1)
+            }
+        }
+
+        @keyframes float {
+            50% {
+                transform: translateY(-12px) rotate(5deg)
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(20px)
+            }
+        }
+
+        .name {
+            font-weight: 600
+        }
+
+        .desc {
+            color: var(--muted);
+            font-size: 12px;
+            flex: 1
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .qty {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .qty button {
+            padding: 5px 12px
+        }
+
+        #bar {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(12px + env(safe-area-inset-bottom));
+            max-width: 600px;
+            margin: auto;
+            padding: 15px;
+            z-index: 6;
+            box-shadow: 0 8px 24px #000a
+        }
+
+        .bump {
+            animation: bounce .4s
+        }
+
+        dialog {
+            width: 100%;
+            max-width: 600px;
+            max-height: 85vh;
+            margin: auto auto 0;
+            border: 0;
+            border-radius: 24px 24px 0 0;
+            background: var(--bg);
+            color: var(--ink);
+            padding: 18px 18px calc(18px + env(safe-area-inset-bottom))
+        }
+
+        dialog[open] {
+            animation: rise .35s
+        }
+
+        dialog::backdrop {
+            background: #000a
+        }
+
+        #lines>.row {
+            border-bottom: 1px solid #4a3d68;
+            padding: 10px 0
+        }
+
+        .full {
+            width: 100%;
+            margin-top: 10px;
+            text-align: center
+        }
+
+        #order {
+            background: #25d366
+        }
+
+        #review {
+            animation: float 2.5s ease-in-out infinite
+        }
+
+        header {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            padding: 46px 16px 34px
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            left: 50%;
+            top: 50%;
+            width: 900px;
+            height: 900px;
+            margin: -450px;
+            border-radius: 50%;
+            background: repeating-conic-gradient(#f4c35a33 0 5deg, transparent 5deg 360deg/14);
+            -webkit-mask: radial-gradient(#000, transparent 60%);
+            mask: radial-gradient(#000, transparent 60%);
+            animation: spin 40s linear infinite
+        }
+
+        h1 {
+            text-shadow: 0 0 18px #f4c35a88
+        }
+
+        .sky {
+            position: fixed;
+            z-index: -1;
+            top: -20px;
+            color: var(--gold);
+            pointer-events: none;
+            animation: fall linear infinite
+        }
+
+        @keyframes fall {
+
+            0%,
+            100% {
+                opacity: .2
+            }
+
+            25%,
+            75% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .35
+            }
+
+            to {
+                transform: translate(30px, 110vh) rotate(180deg)
+            }
+        }
+
+        .card {
+            position: relative
+        }
+
+        .card.in:hover,
+        .card.in.pop {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 14px 30px #0009, 0 0 22px #f4c35a77;
+            z-index: 2;
+            transition-delay: 0s !important
+        }
+
+        .spark {
+            position: fixed;
+            z-index: 4;
+            color: var(--gold);
+            pointer-events: none;
+            text-shadow: 0 0 8px var(--gold)
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 id="cafe"></h1>
+        <div id="tag"></div>
+        <div id="tbl"></div>
+    </header>
+    <div class="tools"><input id="search" type="search" placeholder="Search the menu" aria-label="Search the menu">
+        <nav id="nav"></nav>
+    </div>
+    <main id="menu"></main>
+    <p id="none" hidden style="text-align:center">No items match your search.</p>
+    <footer>
+        <p id="info"></p><button id="review">⭐ Review us on Google</button>
+    </footer>
+    <button id="bar"></button>
+    <dialog id="cartBox" aria-label="Your order">
+        <div class="row">
+            <h2 style="margin:0">Your order</h2><button id="close">Close</button>
+        </div>
+        <p id="where"></p>
+        <div id="lines"></div>
+        <textarea id="note" maxlength="200" placeholder="Kitchen instructions (optional)"
+            aria-label="Kitchen instructions"></textarea>
+        <h2 id="total" style="margin:10px 0"></h2>
+        <p id="status" role="status"></p>
+        <button id="order" class="full">Order on WhatsApp</button>
+        <button id="clear" class="full">Clear cart</button>
+    </dialog>
+    <dialog id="thanks">
+        <h2 id="ty"></h2>
+        <p>Your order is placed only after you press Send in WhatsApp. Our staff will confirm it at your table.</p>
+        <button id="review2" class="full">⭐ Review us on Google</button><button id="back" class="full">Back to
+            menu</button>
+    </dialog>
+    <script>
+        /* ========== EDIT CAFE DETAILS HERE ========== */
+        const CONFIG = {
+            name: "Seven Star Cafe",
+            logo: "★",
+            tagline: "Good food, shakes and sweet endings",
+            whatsapp: "919699117994",      // country code + number
+            phone: "+91 96991 17994",
+            reviewUrl: "https://share.google/I3s2LYpmBTwMqdJrA",  // Google review link
+            address: "",                   // paste your address
+            hours: "10:00 AM – 11:30 PM",
+            tables: 10,
+            colors: { bg: "#14101f", card: "#221b33", gold: "#f4c35a", accent: "#e2553f" },
+            soldOut: [],                   // e.g. ["Choco Lava"]
+            images: {}                     // e.g. {"Margherita":"images/margherita.jpg"}
+        };
+        // Category | emoji | animation | particle | colour | Name=price=description;...
+        const MENU = `Fries|🍟|bounce|✨|40|French Fries=70=Classic salted crispy fries;Spicy Fries=80=Fries with a spicy kick;Peri Peri=90=Tossed in peri peri seasoning;Barbeque & Cheese=120=Smoky barbeque with cheese;Cheese Overload=130=Loaded with extra cheese;Veg Exotica=120=Fries with a veggie twist;Tandoori Cheese Fries=130=Tandoori flavour and cheese
+Sizzlers|🍲|sizzle|💨|12|Chinese Sizzler=350=Chinese favourites, served sizzling;Oriental Sizzler=350=Oriental flavours on a hot plate;Veg Stick Sizzler=380=Veg sticks, served sizzling
+Pasta|🍝|float|🌿|95|Alfredo White Sauce=140=Creamy white sauce pasta;Arrabita Red Sauce=150=Tangy, spiced tomato pasta;Pink Sauce Pasta=180=Red and white sauce blend;Mamarita Mixed=180=Mixed sauce house pasta
+Hot Dog|🌭|bounce|✨|25|Classic Veg Cheese=70=Veg and cheese classic;Paneer Chilly=70=Chilli paneer filling;Veg Cheese Hot Dog=70=Cheesy veg hot dog;Paneer Cheese=80=Paneer with cheese;Paneer Tikka=80=Paneer tikka filling;Veg Manchurian=90=Manchurian filled hot dog
+Chinese|🍜|float|💨|355|Chily Chana=100=Chickpeas tossed with chilli;Veg Hakka Noodles=100=Stir-fried vegetable noodles;Manchurian=100=Manchurian in savoury sauce;Schezwan Noodles=130=Fiery Schezwan noodles;Cocktail Noodles=150=A mixed noodle treat;Chilly Paneer=160=Paneer tossed with chillies;Veg Paneer Noodles=160=Noodles with veg and paneer;Chilli Baby Corn=160=Baby corn with chilli;Veg Lollipop=180=Crispy vegetable lollipops;Chilli Chana Manchurian Chilli Paneer Cocktail=220=A Chinese combination plate
+Rice|🍚|float|💨|190|Veg Fried Rice=100=Wok-tossed vegetable rice;Schezwan Rice=130=Spicy Schezwan fried rice;Cocktail Rice=150=A mixed rice treat;Paneer Fried Rice=160=Fried rice with paneer;Triple Schezwan Rice=160=Triple Schezwan favourite
+Thick Shakes|🥤|float|🫧|320|Lichi=80=Sweet lychee shake;Kiwi Kiss=80=Tangy kiwi shake;Mixfruit=90=Mixed fruit shake;Crunchy Butterscotch=90=Butterscotch with crunch;Pineapple=90=Fruity pineapple shake;Mango Blast=100=Rich mango shake;Black Forest=100=Chocolate and cherry flavour;Triple Choco Chips=100=Chocolate chip treat;Strawberry=100=Classic strawberry shake;Rose Gulkand=100=Rose and gulkand flavour;Anjeer Shake=110=Fig shake;Oreo Crunch=110=Cookie crunch shake;Rasmalai=120=Rasmalai flavoured shake;Killer Kitkat=120=KitKat shake;Pistachio=120=Nutty pistachio shake
+Best Choices (Thick Shakes)|🥤|bounce|⭐|265|Dairy Milk=130=Chocolate bar shake;Badam Shake=130=Almond shake;Dry Fruits=140=Dry fruit shake;Seasonal Alphonso Mango Special=140=Seasonal Alphonso special;Mango Kaju Shake=140=Mango with cashew;Chocolate Overload=150=Extra chocolatey;Khajur Kaju=150=Dates and cashew;Cad-B Shake=170=Thick chocolate shake;Nutella Shake=170=Nutella shake;Delight Brownie=180=Brownie shake;Belgium Shake=180=Belgian chocolate style;Freaky Ferrero Rocher=180=Ferrero Rocher shake
+Dessert Menu|🍰|float|✨|340|Double Chocolate Mousse Cup=60=Chocolate mousse cup;Choco Lava=70=Cake with molten centre;Choco Chips Brownie=80=Brownie with choco chips;Hot Chocolate Brownie with Icecream=120=Warm brownie, cold ice cream;Special Ice Cream=150=House special;Chocolate Magic Ball=160=Chocolate surprise;Sizzling Brownie=190=Brownie on a hot plate;Pineapple Pastry=60=Pineapple cream pastry;Chocochips Pastry=60=Choco chip pastry;Butterscotch Pastry=60=Butterscotch pastry;Rasmalai Pastry=70=Rasmalai flavoured pastry;Nutella Pastry=90=Nutella pastry;Mixfruit Dry Fruit Pastry=90=Fruit and nut pastry;Double Chocolate Mousse Pastry=100=Layered mousse pastry;Devil Chocolate Pastry=110=Dark chocolate indulgence;Blueberry Cheese Pastry=140=Blueberry cheese pastry;Hot Chocolate Pastry=140=Warm chocolate pastry
+Pizza|🍕|spin|🧀|30|Margherita=120=The cheese classic;Tomato & Cheese=140=Tomato and cheese topping;Cheese & Corn=150=Cheese and sweet corn;Spicy Mexican=160=Mexican style spice;Chocolate Pizza=170=A sweet pizza;Peppy Paneer=180=Zesty paneer topping;Ultimate Veggies=180=Loaded with vegetables;Paneer Tikka=190=Paneer tikka topping;Spicy Schezwan=200=Schezwan heat;Mushroom Pizza=200=Mushroom topping;Double Cheese=210=Twice the cheese;Hawaiian Pizza=220=Hawaiian style;Barbeque Pizza=220=Smoky barbeque flavour;Paneer Cheese Corn=220=Paneer, cheese and corn;Supreme Veg=220=Supreme veg toppings;Hot Spicy Chinese=230=Spicy Chinese fusion;Paneer Tikka with Double Cheese=250=Tikka with extra cheese;Chilly Paneer=260=Chilli paneer topping;Triple Cheese=300=Three layers of cheesiness`;
+        /* ========== APP CODE ========== */
+        const $ = id => document.getElementById(id), items = [], cart = {};
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+        for (const [k, v] of Object.entries(CONFIG.colors)) document.documentElement.style.setProperty("--" + k, v);
+        document.title = CONFIG.name + " | Menu";
+        $("cafe").textContent = CONFIG.logo + " " + CONFIG.name; $("tag").textContent = CONFIG.tagline;
+        $("info").textContent = [CONFIG.name, CONFIG.address, "Call: " + CONFIG.phone, "Open daily: " + CONFIG.hours].filter(Boolean).join(" · ");
+        $("ty").textContent = `Thank you for choosing ${CONFIG.name}! We hope you enjoy your meal.`;
+
+        // Table comes only from the QR link
+        const raw = new URLSearchParams(location.search).get("table") || "";
+        const table = /^\d+$/.test(raw) && +raw >= 1 && +raw <= CONFIG.tables ? +raw : null;
+        $("tbl").textContent = $("where").textContent = table ? "Table " + table : "Please scan the QR code on your table to order";
+
+        const seen = new IntersectionObserver(list => list.filter(x => x.isIntersecting).forEach((x, n) => {
+            const c = x.target; c.style.transitionDelay = n * 60 + "ms"; c.classList.add("in");
+            setTimeout(() => c.querySelector(".art").classList.add("play"), 400); seen.unobserve(c);
+        }));
+        MENU.split("\n").forEach(line => {
+            const [cat, icon, anim, bit, hue, list] = line.split("|"), sec = el("section"), grid = el("div", "grid"), jump = el("button", "", cat);
+            sec.append(el("h2", "", cat), grid); $("menu").append(sec); jump.onclick = () => sec.scrollIntoView(); $("nav").append(jump);
+            list.split(";").forEach(row => {
+                const [name, price, desc] = row.split("="), it = { id: items.length, cat, name, price: +price, out: CONFIG.soldOut.includes(name) };
+                items.push(it);
+                const card = el("article", "card"), art = el("div", "art"); art.style.cssText = `--h:${hue};--a:${anim}`;
+                const emoji = () => art.replaceChildren(el("span", "", icon), el("i", "", bit), el("i", "", bit));
+                if (CONFIG.images[name]) { const img = el("img"); img.src = CONFIG.images[name]; img.alt = name; img.loading = "lazy"; img.onerror = emoji; art.append(img) } else emoji();
+                art.onclick = () => { art.classList.remove("play"); void art.offsetWidth; art.classList.add("play") };
+                it.slot = el("div"); const foot = el("div", "row"); foot.append(el("b", "", "₹" + price), it.slot);
+                card.append(art, el("div", "name", name), el("div", "desc", desc), el("small", "", it.out ? "Sold out" : "Available"), foot);
+                it.card = card; grid.append(card); seen.observe(card);
+            });
+        });
+        function control(it) {
+            const n = cart[it.id];
+            if (!n) { const b = el("button", "", it.out ? "Sold out" : "Add"); b.disabled = it.out; b.setAttribute("aria-label", "Add " + it.name); b.onclick = () => change(it, 1); return b }
+            const q = el("div", "qty"), m = el("button", "", "−"), p = el("button", "", "+");
+            m.setAttribute("aria-label", "Remove one " + it.name); p.setAttribute("aria-label", "Add one " + it.name);
+            m.onclick = () => change(it, -1); p.onclick = () => change(it, 1); q.append(m, el("b", "", n), p); return q;
+        }
+        function change(it, d) {
+            const n = Math.min(20, Math.max(0, (cart[it.id] || 0) + d));
+            if (n) cart[it.id] = n; else delete cart[it.id];
+            $("status").textContent = ""; draw();
+            $("bar").classList.remove("bump"); void $("bar").offsetWidth; $("bar").classList.add("bump");
+        }
+        const chosen = () => items.filter(i => cart[i.id]);
+        const total = () => chosen().reduce((t, i) => t + i.price * cart[i.id], 0);
+        function draw() {
+            items.forEach(i => i.slot.replaceChildren(control(i)));
+            $("lines").replaceChildren(...chosen().map(i => {
+                const r = el("div", "row"), info = el("div"), del = el("button", "", "✕");
+                info.append(el("div", "name", i.name), el("small", "", `${i.cat} · ₹${i.price} × ${cart[i.id]} = ₹${i.price * cart[i.id]}`));
+                del.setAttribute("aria-label", "Remove " + i.name); del.onclick = () => { delete cart[i.id]; draw() };
+                r.append(info, control(i), del); return r;
+            }));
+            const count = chosen().reduce((t, i) => t + cart[i.id], 0);
+            if (!count) $("lines").append(el("p", "", "🛒 Your cart is empty. Add something tasty!"));
+            $("bar").textContent = `🛒 ${count} item${count == 1 ? "" : "s"} · ₹${total()} · View order`;
+            $("total").textContent = "Grand total: ₹" + total();
+            $("order").disabled = !count || !table;
+        }
+        $("search").oninput = e => {
+            const q = e.target.value.trim().toLowerCase();
+            items.forEach(i => i.card.hidden = !(i.name + " " + i.cat).toLowerCase().includes(q));
+            document.querySelectorAll("section").forEach(s => s.hidden = !s.querySelector(".card:not([hidden])"));
+            $("none").hidden = items.some(i => !i.card.hidden);
+        };
+        let sent = false, left = false;
+        $("order").onclick = () => {
+            if (!table || !chosen().length) return;
+            const note = $("note").value.trim();
+            const msg = `NEW ORDER – ${CONFIG.name.toUpperCase()}\n\nTable Number: ${table}\n\nOrder Details:\n` +
+                chosen().map((i, n) => `\n${n + 1}. ${i.name} (${i.cat})\n   Quantity: ${cart[i.id]}\n   Price: ₹${i.price} each\n   Subtotal: ₹${i.price * cart[i.id]}`).join("\n") +
+                `\n\nTotal Amount: ₹${total()}` + (note ? `\n\nKitchen Instructions: ${note}` : "") + `\n\nPlease verify the table and confirm the order.`;
+            $("status").textContent = "Your order is ready. Press Send in WhatsApp to place it.";
+            sent = true; left = false;
+            window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+        };
+        // Thank-you appears only after the customer leaves and comes back
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) { left = sent }
+            else if (left) { sent = left = false; $("cartBox").close(); $("thanks").showModal() }
+        });
+        const review = () => CONFIG.reviewUrl ? window.open(CONFIG.reviewUrl, "_blank", "noopener") : alert("The review link will be added soon.");
+        $("review").onclick = $("review2").onclick = review;
+        $("bar").onclick = () => $("cartBox").showModal();
+        $("close").onclick = () => $("cartBox").close();
+        $("back").onclick = () => $("thanks").close();
+        $("clear").onclick = () => { for (const k in cart) delete cart[k]; $("note").value = ""; draw() };
+        draw();
+        // Seven-star effects
+        const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+        for (let i = 0; i < 36; i++) {
+            const st = el("span", "sky", i % 3 ? "✦" : "★"); st.setAttribute("aria-hidden", "true");
+            st.style.cssText = `left:${Math.random() * 98}%;font-size:${7 + Math.random() * 11}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 20}s` + (calm ? `;top:${Math.random() * 100}%` : "");
+            document.body.append(st);
+        }
+        function burst(card) {
+            if (calm) return;
+            const b = card.getBoundingClientRect();
+            for (let i = 0; i < 7; i++) {
+                const st = el("span", "spark", "★"), a = i * 2 * Math.PI / 7;
+                st.style.cssText = `left:${b.left + b.width / 2 - 7}px;top:${b.top + 55}px`;
+                document.body.append(st);
+                st.animate([{ transform: "scale(.3)", opacity: 1 }, { transform: `translate(${Math.cos(a) * 95}px,${Math.sin(a) * 95}px) scale(1.3) rotate(180deg)`, opacity: 0 }], { duration: 800, easing: "ease-out" }).onfinish = () => st.remove();
+            }
+        }
+        items.forEach(({ card }) => {
+            card.addEventListener("pointerenter", e => { if (e.pointerType == "mouse") burst(card) });
+            card.addEventListener("click", () => { burst(card); card.classList.add("pop"); setTimeout(() => card.classList.remove("pop"), 600) });
+        });
+    </script>
+</body>
+
+</html>
