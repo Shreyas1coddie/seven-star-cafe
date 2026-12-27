@@ -499,6 +499,7 @@
             address: "",                   // paste your address
             hours: "10:00 AM – 11:30 PM",
             tables: 10,
+            orderApi: "https://seven-star-orders.shreyasravindrakurle.workers.dev",                  // paste your order Worker address, no slash at the end
             colors: { bg: "#14101f", card: "#221b33", gold: "#f4c35a", accent: "#e2553f" },
             soldOut: [],                   // e.g. ["Choco Lava"]
             images: {}                     // e.g. {"Margherita":"images/margherita.jpg"}
@@ -583,7 +584,7 @@ Pizza|🍕|spin|🧀|30|Margherita=120=The cheese classic;Tomato & Cheese=140=To
             $("none").hidden = items.some(i => !i.card.hidden);
         };
         let sent = false, left = false;
-        $("order").onclick = () => {
+        $("order").onclick = async () => {
             if (!chosen().length) return;
             if (!table) { $("status").textContent = "Please scan the QR code on your table to send this order."; return }
             const note = $("note").value.trim();
@@ -591,8 +592,24 @@ Pizza|🍕|spin|🧀|30|Margherita=120=The cheese classic;Tomato & Cheese=140=To
                 chosen().map((i, n) => `\n${n + 1}. ${i.name} (${i.cat})\n   Quantity: ${cart[i.id]}\n   Price: ₹${i.price} each\n   Subtotal: ₹${i.price * cart[i.id]}`).join("\n") +
                 `\n\nTotal Amount: ₹${total()}` + (note ? `\n\nKitchen Instructions: ${note}` : "") + `\n\nPlease verify the table and confirm the order.`;
             $("status").textContent = "Your order is ready. Press Send in WhatsApp to place it.";
-            sent = true; left = false;
-            window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+            let url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, win = null;
+            if (CONFIG.orderApi) {
+                win = window.open("", "_blank");            // open now so the phone does not block it
+                if (win) win.document.write("Preparing your order…");
+                $("order").disabled = true;
+                try {
+                    const res = await fetch(CONFIG.orderApi + "/orders", {
+                        method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(6000),
+                        body: JSON.stringify({ table, note, items: chosen().map(i => ({ category: i.cat, name: i.name, qty: cart[i.id] })) })
+                    });
+                    if (res.ok) url = (await res.json()).whatsappUrl;
+                } catch (e) { console.error(e) }               // if saving fails, WhatsApp ordering still works
+                $("order").disabled = false;
+            }
+            sent = true; left = document.hidden;
+            if (win) { win.opener = null; win.location = url }
+            else if (CONFIG.orderApi) location.href = url;
+            else window.open(url, "_blank", "noopener");
         };
         // Thank-you appears only after the customer leaves and comes back
         document.addEventListener("visibilitychange", () => {
