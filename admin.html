@@ -14,10 +14,16 @@ article{background:#221b33;border-radius:12px;padding:14px;border-left:6px solid
 h2{margin:0;font-size:1.3rem}ul{padding-left:18px}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--c);color:#111;font-weight:700}
 .btns{display:flex;gap:6px;flex-wrap:wrap}
+h3{margin:8px 0;color:#f4c35a}
+#list{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+#list article{margin-bottom:12px}
+#calls{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:30px;background:#e2553f;color:#fff}
+.chip button{padding:3px 10px;font-size:13px}
 </style></head><body>
 <h1>Orders</h1>
 <div><input id="key" type="password" placeholder="Admin key" aria-label="Admin key"> <button id="go">Show orders</button></div>
-<p id="msg" role="status"></p><div id="calls"></div><div id="list"></div>
+<p id="msg" role="status"></p><section><h3>🔔 Waiter calls</h3><div id="calls"></div></section><div id="list"></div>
 <script>
 const API = "https://seven-star-orders.shreyasravindrakurle.workers.dev";   // e.g. https://seven-star-orders.yourname.workers.dev
 const COLORS = {Received:"#ff8a65", Pending:"#f4c35a", "In Progress":"#64b5f6", Completed:"#81c784"};
@@ -32,7 +38,7 @@ async function call(path, options = {}) {
   return data;
 }
 function draw() {
-  $("list").replaceChildren(...orders.map(o => {
+  const makeCard = o => {
     const card = el("article"), items = el("ul"), btns = el("div", null, "btns");
     card.style.setProperty("--c", COLORS[o.status]);
     o.items.forEach(i => items.append(el("li", `${i.qty} × ${i.name} (${i.category})`)));
@@ -53,6 +59,16 @@ function draw() {
     if (o.note) card.append(el("p", "Note: " + o.note));
     card.append(el("p"), btns);
     return card;
+  };
+  // New ("Received") orders wait in Pending until staff move them on
+  $("list").replaceChildren(...[
+    ["⏳ Pending", ["Received", "Pending"]], ["👨‍🍳 In Progress", ["In Progress"]], ["✅ Completed", ["Completed"]]
+  ].map(([title, statuses]) => {
+    const column = el("section"), group = orders.filter(o => statuses.includes(o.status));
+    if (statuses[0] !== "Completed") group.reverse();      // oldest first, so it is served first
+    column.append(el("h3", `${title} (${group.length})`), ...group.map(makeCard));
+    if (!group.length) column.append(el("p", "No orders"));
+    return column;
   }));
 }
 let lastSeen = null, audio;
@@ -66,15 +82,16 @@ function beep() {
 }
 function drawCalls(calls) {
   $("calls").replaceChildren(...calls.map(c => {
-    const box = el("article"), done = el("button", "Done");
-    box.style.setProperty("--c", "#e2553f"); box.style.marginBottom = "10px";
+    const chip = el("span", null, "chip"), done = el("button", "Done");
     done.onclick = async () => {
-      try { await call("/calls/" + c.table, {method: "DELETE"}); box.remove(); }
+      try { await call("/calls/" + c.table, {method: "DELETE"}); load(); }
       catch (e) { $("msg").textContent = "Could not close the call: " + e.message; }
     };
-    box.append(el("h2", `🙋 Table ${c.table} is calling`), el("p", new Date(c.createdAt).toLocaleTimeString("en-IN")), done);
-    return box;
+    const time = new Date(c.createdAt).toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"});
+    chip.append(el("b", "Table " + c.table), el("small", time), done);
+    return chip;
   }));
+  if (!calls.length) $("calls").append(el("small", "No calls"));
 }
 async function load() {
   if (!key) return;
