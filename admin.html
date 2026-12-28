@@ -55,15 +55,29 @@ function draw() {
     return card;
   }));
 }
+let lastSeen = null, audio;
+// Browsers allow sound only after someone has tapped the page once
+addEventListener("click", () => { audio ||= new AudioContext(); audio.resume(); });
+function beep() {
+  if (!audio) return;
+  const tone = audio.createOscillator();
+  tone.frequency.value = 880; tone.connect(audio.destination);
+  tone.start(); tone.stop(audio.currentTime + 0.4);
+}
 async function load() {
   if (!key) return;
   try {
-    orders = await call("/orders"); draw();
+    const fresh = await call("/orders");
+    const newest = fresh[0]?.createdAt || 0;
+    if (lastSeen !== null && newest > lastSeen) beep();
+    lastSeen = newest;
+    orders = fresh; draw();
     $("msg").textContent = (orders.length ? "Updated " : "No orders yet. Checked ") + new Date().toLocaleTimeString("en-IN");
   } catch (e) { $("msg").textContent = "Could not load orders: " + e.message; }
 }
 $("go").onclick = () => { key = $("key").value.trim() || key; sessionStorage.setItem("adminKey", key); load(); };
-// Check for new orders every 15 seconds
-setInterval(() => { if (!document.hidden) load(); }, 15000);
+// Check for new orders every 5 seconds, and at once when staff return to the page
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 5000);
 load();
 </script></body></html>

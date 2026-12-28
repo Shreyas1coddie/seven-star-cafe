@@ -597,14 +597,26 @@ Pizza|🍕|spin|🧀|30|Margherita=120=The cheese classic;Tomato & Cheese=140=To
                 win = window.open("", "_blank");            // open now so the phone does not block it
                 if (win) win.document.write("Preparing your order…");
                 $("order").disabled = true;
+                const sentItems = chosen().map(i => ({ id: i.id, qty: cart[i.id] }));
+                let saved = false;
                 try {
                     const res = await fetch(CONFIG.orderApi + "/orders", {
                         method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(6000),
                         body: JSON.stringify({ table, note, items: chosen().map(i => ({ category: i.cat, name: i.name, qty: cart[i.id] })) })
                     });
-                    if (res.ok) url = (await res.json()).whatsappUrl;
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.whatsappUrl) { url = data.whatsappUrl; saved = true }
+                    }
                 } catch (e) { console.error(e) }               // if saving fails, WhatsApp ordering still works
-                $("order").disabled = false;
+                if (saved) {
+                    // Remove only what was sent, so anything added while waiting stays
+                    for (const { id, qty } of sentItems) { const n = (cart[id] || 0) - qty; if (n > 0) cart[id] = n; else delete cart[id] }
+                    if ($("note").value.trim() === note) $("note").value = "";
+                }
+                draw();                                  // also re-enables the button if the cart has items
+                $("status").textContent = saved ? "Order saved. Press Send in WhatsApp to place it."
+                    : "We could not confirm the order was saved. Your cart is kept. Press Send in WhatsApp and tell our staff.";
             }
             sent = true; left = document.hidden;
             if (win) { win.opener = null; win.location = url }
