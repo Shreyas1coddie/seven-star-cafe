@@ -1,6 +1,5 @@
 // Seven Star Cafe order API. Needs: D1 binding DB, secret ADMIN_KEY.
 const SITE = "https://seven-star-cafe.pages.dev";
-const WHATSAPP = "919699117994";
 const TABLES = 10;
 const STATUSES = ["Pending", "In Progress", "Completed"];
 // Prices are checked here so a customer cannot change them in the browser.
@@ -9,7 +8,8 @@ const PRICES = {"Fries|French Fries": 70, "Fries|Spicy Fries": 80, "Fries|Peri P
 
 const headers = {
   "Access-Control-Allow-Origin": SITE,
-  "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Access-Control-Max-Age": "7200",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 const reply = (data, status = 200) => Response.json(data, { status, headers });
@@ -21,6 +21,7 @@ export default {
     if (method === "OPTIONS") return new Response(null, { headers });
     try {
       if (method === "POST" && pathname === "/orders") return await createOrder(request, env);
+      if (method === "POST" && pathname === "/calls") return await callWaiter(request, env);
 
       // Everything below is for staff only
       if (!env.ADMIN_KEY || request.headers.get("Authorization") !== "Bearer " + env.ADMIN_KEY)
@@ -28,6 +29,14 @@ export default {
       if (method === "GET" && pathname === "/orders") return await listOrders(env);
       if (method === "PATCH" && pathname.startsWith("/orders/"))
         return await updateStatus(request, env, decodeURIComponent(pathname.slice(8)));
+      if (method === "GET" && pathname === "/calls") {
+        const { results } = await env.DB.prepare('SELECT table_no AS "table", created_at AS createdAt FROM waiter_calls ORDER BY created_at').all();
+        return reply(results);
+      }
+      if (method === "DELETE" && pathname.startsWith("/calls/")) {
+        await env.DB.prepare("DELETE FROM waiter_calls WHERE table_no = ?").bind(Number(pathname.slice(7))).run();
+        return reply({ ok: true });
+      }
       return reply({ error: "Not found" }, 404);
     } catch (err) {
       console.error(err);
@@ -53,6 +62,13 @@ async function createOrder(request, env) {
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const note = String(body.note ?? "").trim().slice(0, 200);
 
+  // If the phone retries after losing the reply, do not save the same order twice
+  const ref = String(body.ref ?? "").slice(0, 64);
+  if (ref) {
+    const old = await env.DB.prepare("SELECT number FROM order_refs WHERE ref = ?").bind(ref).first();
+    if (old) return reply({ number: old.number }, 201);
+  }
+
   // A new "business day" starts at 8:00 AM India time (02:30 UTC), so numbering restarts then
   const now = Date.now();
   const day = new Date(now - 2.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -63,12 +79,16 @@ async function createOrder(request, env) {
   ).bind(day, table, JSON.stringify(items), total, note, now).first();
   const number = row.number;
 
-  const message =
-    `NEW ORDER – SEVEN STAR CAFE\nOrder No: ${number}\nTable Number: ${table}\n\n` +
-    items.map((i, n) => `${n + 1}. ${i.name} (${i.category})\n   ${i.qty} × ₹${i.price} = ₹${i.qty * i.price}`).join("\n") +
-    `\n\nTotal Amount: ₹${total}` + (note ? `\nKitchen Instructions: ${note}` : "") +
-    `\n\nPlease verify the table and confirm the order.`;
-  return reply({ number, whatsappUrl: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}` }, 201);
+  if (ref) await env.DB.prepare("INSERT OR IGNORE INTO order_refs (ref, number) VALUES (?, ?)").bind(ref, number).run();
+  return reply({ number }, 201);
+}
+
+async function callWaiter(request, env) {
+  const table = (await request.json().catch(() => null))?.table;
+  if (!Number.isInteger(table) || table < 1 || table > TABLES) return reply({ error: "Invalid table" }, 400);
+  // One open call per table, so repeated taps do not pile up
+  await env.DB.prepare("INSERT OR IGNORE INTO waiter_calls (table_no, created_at) VALUES (?, ?)").bind(table, Date.now()).run();
+  return reply({ ok: true }, 201);
 }
 
 const toOrder = (r) => ({

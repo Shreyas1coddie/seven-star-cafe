@@ -1,1 +1,8 @@
 seven-star-table-qr.pdf
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

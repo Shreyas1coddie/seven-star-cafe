@@ -17,7 +17,7 @@ h2{margin:0;font-size:1.3rem}ul{padding-left:18px}
 </style></head><body>
 <h1>Orders</h1>
 <div><input id="key" type="password" placeholder="Admin key" aria-label="Admin key"> <button id="go">Show orders</button></div>
-<p id="msg" role="status"></p><div id="list"></div>
+<p id="msg" role="status"></p><div id="calls"></div><div id="list"></div>
 <script>
 const API = "https://seven-star-orders.shreyasravindrakurle.workers.dev";   // e.g. https://seven-star-orders.yourname.workers.dev
 const COLORS = {Received:"#ff8a65", Pending:"#f4c35a", "In Progress":"#64b5f6", Completed:"#81c784"};
@@ -64,13 +64,27 @@ function beep() {
   tone.frequency.value = 880; tone.connect(audio.destination);
   tone.start(); tone.stop(audio.currentTime + 0.4);
 }
+function drawCalls(calls) {
+  $("calls").replaceChildren(...calls.map(c => {
+    const box = el("article"), done = el("button", "Done");
+    box.style.setProperty("--c", "#e2553f"); box.style.marginBottom = "10px";
+    done.onclick = async () => {
+      try { await call("/calls/" + c.table, {method: "DELETE"}); box.remove(); }
+      catch (e) { $("msg").textContent = "Could not close the call: " + e.message; }
+    };
+    box.append(el("h2", `🙋 Table ${c.table} is calling`), el("p", new Date(c.createdAt).toLocaleTimeString("en-IN")), done);
+    return box;
+  }));
+}
 async function load() {
   if (!key) return;
   try {
     const fresh = await call("/orders");
-    const newest = fresh[0]?.createdAt || 0;
+    const calls = await call("/calls");
+    drawCalls(calls);
+    const newest = Math.max(fresh[0]?.createdAt || 0, ...calls.map(c => c.createdAt));
     if (lastSeen !== null && newest > lastSeen) beep();
-    lastSeen = newest;
+    lastSeen = Math.max(newest, lastSeen || 0);
     orders = fresh; draw();
     $("msg").textContent = (orders.length ? "Updated " : "No orders yet. Checked ") + new Date().toLocaleTimeString("en-IN");
   } catch (e) { $("msg").textContent = "Could not load orders: " + e.message; }
